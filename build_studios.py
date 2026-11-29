@@ -1,3 +1,4 @@
+# No need to use this, just click the bat files independently...
 import re, shutil, sys, zipfile
 from pathlib import Path
 from engines import ENGINES
