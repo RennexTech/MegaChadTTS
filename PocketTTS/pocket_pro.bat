@@ -7,6 +7,7 @@ set "SCRIPT=pocket_studio.py"
 set "PY=venv\Scripts\python.exe"
 set "PYW=venv\Scripts\pythonw.exe"
 set "MARK=venv\.setup_ok"
+set "PREFETCH=prefetch_voices.py"
 set "PIP_PKGS=pocket-tts soundfile numpy pygame"
 set "CHECK=from pocket_tts import TTSModel; import soundfile, numpy, pygame"
 
@@ -16,13 +17,11 @@ REM  If setup was already finished once, just start the app.
 REM  If not, reopen this bat in a visible window to do the setup.
 REM ============================================================
 if /i "%~1"=="quiet" (
-    if exist "%MARK%" (
-        if exist "%PYW%" (
-            if exist "%SCRIPT%" (
-                start "" "%PYW%" "%SCRIPT%"
-                exit /b 0
-            )
-        )
+    set "NEED=0"
+    if exist "%PREFETCH%" ( "%PY%" "%PREFETCH%" --check || set "NEED=1" )
+    if "!NEED!"=="0" if exist "%MARK%" if exist "%PYW%" if exist "%SCRIPT%" (
+        start "" "%PYW%" "%SCRIPT%"
+        exit /b 0
     )
     start "" "%~f0"
     exit /b 0
@@ -95,6 +94,19 @@ if errorlevel 1 (
 
 REM Setup is done: from now on pocket_pro.vbs can start the app silently
 echo ok> "%MARK%"
+
+REM ---------- 4b. Pre-download ALL models + voices (one time) ----------
+if exist "%PREFETCH%" (
+    "%PY%" "%PREFETCH%" --check
+    if errorlevel 1 (
+        echo.
+        echo [*] Pre-downloading every model and voice, one time only...
+        "%PY%" "%PREFETCH%"
+        if errorlevel 1 echo [!] Some downloads failed. The app will fetch them when needed.
+    ) else (
+        echo [*] All voices already cached.
+    )
+)
 
 REM ---------- 5. Check for ffmpeg (optional MP3 support) ----------
 where ffmpeg >nul 2>nul
